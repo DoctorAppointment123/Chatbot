@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Doctor Clinic Chatbot</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f2f7fb;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Floating button */
+  #chatbot-btn {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    background-color: #00a3e0; /* Light Blue */
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 65px;
+    height: 65px;
+    font-size: 26px;
+    cursor: pointer;
+    box-shadow: 0px 4px 10px rgba(0,0,0,0.3);
+    transition: 0.3s ease;
+  }
+
+  #chatbot-btn:hover {
+    background-color: #d71920; /* Red hover */
+  }
+
+  /* Chat window */
+  #chat-container {
+    display: none;
+    position: fixed;
+    bottom: 100px;
+    right: 25px;
+    width: 350px;
+    height: 500px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0px 4px 15px rgba(0,0,0,0.25);
+    overflow: hidden;
+    flex-direction: column;
+    border: 2px solid #00a3e0;
+  }
+
+  #chat-header {
+    background: linear-gradient(90deg, #d71920, #00a3e0);
+    color: white;
+    padding: 14px;
+    font-weight: bold;
+    text-align: center;
+    font-size: 16px;
+  }
+
+  #chat-messages {
+    flex: 1;
+    padding: 12px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    background: #f9fcff;
+  }
+
+  .message {
+    margin: 6px 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    max-width: 80%;
+    line-height: 1.5;
+    word-wrap: break-word;
+  }
+
+  .bot {
+    background: #e0f5ff;
+    color: #003d66;
+    align-self: flex-start;
+    border: 1px solid #bde0f5;
+  }
+
+  .user {
+    background: #00a3e0;
+    color: white;
+    align-self: flex-end;
+  }
+
+  #chat-input {
+    display: flex;
+    border-top: 1px solid #ccc;
+  }
+
+  #chat-input input {
+    flex: 1;
+    border: none;
+    padding: 12px;
+    font-size: 14px;
+    background: #f7fbfe;
+  }
+
+  #chat-input input:focus {
+    outline: none;
+  }
+
+  #chat-input button {
+    background: #d71920;
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+
+  #chat-input button:hover {
+    background: #b4161b;
+  }
+
+  /* Scrollbar styling */
+  #chat-messages::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  #chat-messages::-webkit-scrollbar-thumb {
+    background: #bde0f5;
+    border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Floating button -->
+<button id="chatbot-btn">💬</button>
+
+<!-- Chat container -->
+<div id="chat-container">
+  <div id="chat-header">Doctor Clinic Assistant</div>
+  <div id="chat-messages"></div>
+  <div id="chat-input">
+    <input type="text" id="user-input" placeholder="Type your message..." />
+    <button id="send-btn">Send</button>
+  </div>
+</div>
+
+<script>
+  // 👉 Replace with your actual n8n webhook URL
+  const WEBHOOK_URL = "https://n8n.srv921894.hstgr.cloud/webhook/f4a63847-5b4b-4eba-a6a4-ff1c74fe091e"; 
+
+  const chatBtn = document.getElementById("chatbot-btn");
+  const chatContainer = document.getElementById("chat-container");
+  const chatMessages = document.getElementById("chat-messages");
+  const userInput = document.getElementById("user-input");
+  const sendBtn = document.getElementById("send-btn");
+
+  // Toggle chatbot visibility
+  chatBtn.addEventListener("click", () => {
+    chatContainer.style.display = chatContainer.style.display === "flex" ? "none" : "flex";
+  });
+
+  // Add message to chat window
+  function addMessage(text, sender) {
+    const msg = document.createElement("div");
+    msg.classList.add("message", sender);
+    msg.innerHTML = text.replace(/\n/g, "<br>");
+    chatMessages.appendChild(msg);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  // Send message
+  async function sendMessage() {
+    const text = userInput.value.trim();
+    if (!text) return;
+    addMessage(text, "user");
+    userInput.value = "";
+
+    addMessage("Typing...", "bot");
+
+    try {
+      const res = await fetch("https://n8n.srv921894.hstgr.cloud/webhook/f4a63847-5b4b-4eba-a6a4-ff1c74fe091e" , {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: userMessage }),
+      });
+      const data = await res.json();
+
+      // Remove "Typing..." and show response
+      chatMessages.lastChild.remove();
+      if (data.reply || data.message) {
+        addMessage(data.reply || data.message, "bot");
+      } else {
+        addMessage("Sorry, I didn’t understand that.", "bot");
+      }
+    } catch (error) {
+      chatMessages.lastChild.remove();
+      addMessage("Error connecting to server. Please try again later.", "bot");
+      console.error(error);
+    }
+  }
+
+  sendBtn.addEventListener("click", sendMessage);
+  userInput.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") sendMessage();
+  });
+
+  // Greet user automatically
+  window.onload = () => {
+    addMessage("👋 Hello! Welcome to Doctor Clinic. How can I help you today?", "bot");
+  };
+</script>
+
+</body>
+</html>
